@@ -18,6 +18,23 @@ spec.loader.exec_module(pages)
 
 
 class ArtifactTests(unittest.TestCase):
+    def test_artifact_metadata_lookup_retries_until_upload_is_visible(self):
+        not_found = subprocess.CalledProcessError(1, ['gh'], stderr='gh: Not Found (HTTP 404)')
+        with patch.object(pages.subprocess, 'check_output', side_effect=[not_found, '{"id": 7}']) as request, \
+                patch.object(pages.time, 'sleep') as sleep:
+            self.assertEqual(pages.api('actions/artifacts/7', retry_not_found=True), {'id': 7})
+        self.assertEqual(request.call_count, 2)
+        sleep.assert_called_once_with(2)
+
+    def test_artifact_metadata_lookup_does_not_retry_other_errors(self):
+        forbidden = subprocess.CalledProcessError(1, ['gh'], stderr='gh: Forbidden (HTTP 403)')
+        with patch.object(pages.subprocess, 'check_output', side_effect=forbidden) as request, \
+                patch.object(pages.time, 'sleep') as sleep, patch.object(pages.sys, 'stderr', io.StringIO()):
+            with self.assertRaises(subprocess.CalledProcessError):
+                pages.api('actions/artifacts/7', retry_not_found=True)
+        request.assert_called_once()
+        sleep.assert_not_called()
+
     def test_download_preserves_tar_and_checks_github_digest(self):
         memory = io.BytesIO()
         with zipfile.ZipFile(memory, 'w') as bundle:
