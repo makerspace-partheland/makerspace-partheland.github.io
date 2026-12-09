@@ -13,8 +13,20 @@ import zipfile
 REPO = os.environ['GITHUB_REPOSITORY']
 
 
-def api(path):
-    return json.loads(subprocess.check_output(['gh', 'api', f'repos/{REPO}/' + path], text=True))
+def api(path, *, retry_not_found=False):
+    delays = (2, 4, 8, 16, 30) if retry_not_found else ()
+    for delay in (*delays, None):
+        try:
+            response = subprocess.check_output(
+                ['gh', 'api', f'repos/{REPO}/' + path], text=True, stderr=subprocess.PIPE,
+            )
+        except subprocess.CalledProcessError as error:
+            if delay is None or '(HTTP 404)' not in error.stderr:
+                sys.stderr.write(error.stderr)
+                raise
+            time.sleep(delay)
+        else:
+            return json.loads(response)
 
 
 def archive(metadata, destination=None):
@@ -81,7 +93,7 @@ def validated(run_id, tree):
 
 
 def record(artifact_id, test_run=None):
-    metadata = api('actions/artifacts/' + artifact_id)
+    metadata = api('actions/artifacts/' + artifact_id, retry_not_found=True)
     run = int(os.environ['GITHUB_RUN_ID'])
     source = subprocess.check_output(['git', 'rev-parse', 'HEAD'], text=True).strip()
     if metadata['workflow_run']['id'] != run or metadata['expired']:
