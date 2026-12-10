@@ -11,12 +11,12 @@
     "serve": "npm run prepare-assets && bundle exec jekyll serve"
   },
   "dependencies": {
-    "alpinejs": "3.17.5"
+    "alpinejs": "3.17.6"
   },
   "devDependencies": {
-    "@playwright/test": "1.65.1",
+    "@playwright/test": "1.65.2",
     "glob": "^14.0.6",
-    "sharp": "^0.35.5"
+    "sharp": "^0.35.6"
   },
   "keywords": [
     "jekyll",
