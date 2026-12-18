@@ -19,4 +19,4 @@ gem 'wdm', '>= 0.1.0' if Gem.win_platform?
 gem 'tzinfo', '~> 1.2' if Gem.win_platform?
 gem 'tzinfo-data', platforms: [:windows, :jruby]
 
-gem 'google-protobuf', '~> 4.36.2'
+gem 'google-protobuf', '~> 4.37.0'
